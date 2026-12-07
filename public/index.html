@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Oxford grocery deals</title>
+<style>
+body{margin:8px;background:#fff;color:#000;font:16px/1.25 "Times New Roman",Times,serif}
+h1{font-size:2em;margin:.6em 0 .35em}nav{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin:0 0 12px}
+button,input{font:inherit;color:inherit}input{accent-color:#000;vertical-align:middle}a,a:visited{color:#000}button,label{cursor:pointer}button{background:white}button:disabled{cursor:wait}
+#refresh{border:1px solid #000;padding:1px 7px}th button,.cross{padding:0;border:0;background:none}th button{font-weight:bold;text-decoration:underline}button:focus-visible,a:focus-visible{outline:1px dotted #000;outline-offset:2px}
+.scroll{overflow-x:auto}table{border-collapse:collapse}td,th{padding:4px 15px 4px 0;text-align:left}th{vertical-align:bottom}td{vertical-align:middle}th.num,td.num{text-align:right}small{display:block}img,.noimg{display:block;width:64px;height:64px;object-fit:contain}.noimg{font-size:small;line-height:64px;text-align:center}
+.cross{color:#b00000;font-size:24px;line-height:1;padding:4px}.price{font-weight:bold}.nowrap{white-space:nowrap}del{font-size:smaller}.name{font-weight:normal}#notice,footer{font-size:smaller}#notice:empty{display:none}footer{margin-top:12px}
+@media(max-width:650px){td,th{padding-right:8px}img,.noimg{width:40px;height:44px}table{min-width:520px}nav{gap:4px 8px}}
+</style></head><body><h1>Oxford grocery deals</h1>
+<nav id="stores" aria-label="Supermarkets"><button id="refresh" type="button">Refresh</button></nav>
+<p id="notice" role="status"></p><div class="scroll"><table><thead><tr><th scope="col" colspan="2">Product</th><th scope="col">Price</th><th class="num" scope="col"><button data-sort="pound">Protein / £</button></th><th class="num" scope="col"><button data-sort="cal">Protein / 100 kcal</button></th><th class="num" scope="col"><button data-sort="discount">Discount</button></th><th scope="col" aria-label="Hide"></th></tr></thead><tbody id="list"></tbody></table></div>
+<p id="none" hidden>No matching deals.</p><footer>Prices exclude delivery. A dash means the figure is unavailable. × hides that product from that store on this browser.</footer>
+<script type="application/json" id="feed">{"mode":"starter","rows":[{"shop":"Tesco","name":"British chicken breast fillets","size":"1 kg","url":"https://www.tesco.com/shop/en-GB/products/323658459","img":"https://digitalcontent.api.tesco.com/v2/media/ghs/aacef069-90d3-44ba-9c56-d73b72161055/002da1ac-b50d-42d6-99d2-45b9afa92448.jpeg","original":700,"total":625,"qty":1,"packProtein":215,"p":21.5,"kcal":115,"card":"Clubcard","until":"2026-12-08","offer":""},{"shop":"Waitrose","name":"Barbecue chicken bites","size":"250 g","url":"https://www.waitrose.com/ecom/products/waitrose-barbecue-chicken-bites/948966-1-2","img":"https://ecom-su-static-prod.wtrecom.com/images/products/4/LN_948966_BP_4.jpg","original":375,"total":1125,"qty":4,"packProtein":35.2,"p":15.1,"kcal":245,"card":"","until":"","offer":"4 for 3"},{"shop":"Morrisons","name":"Cathedral City mature cheddar","size":"350 g","url":"https://groceries.morrisons.com/products/cathedral-city-british-mature-cheddar-cheese-350g/103261043","img":"https://assets.iceland.co.uk/i/iceland/cathedral_city_mature_cheddar_350g_12425_T1.jpg","original":375,"total":275,"qty":1,"packProtein":88.9,"p":25.4,"kcal":416,"card":"","until":"","offer":""},{"shop":"Ocado","name":"Lurpak slightly salted spreadable","size":"400 g","url":"https://www.ocado.com/products/lurpak-slightly-salted-spreadable-butter/613748011","img":"https://owp.klarna.com/product/640x640/3222297437/Lurpak-Slightly-Salted-Spreadable-400g-1pack.jpg?ph=true","original":425,"total":300,"qty":1,"packProtein":2,"p":0.5,"kcal":679,"card":"","until":"","offer":""},{"shop":"ASDA","name":"Mini potato & carrot waffles","size":"500 g","url":"https://www.asda.com/groceries/product/frozen-waffles-shapes-wedges/asda-mini-potato-carrot-waffles-500g/3843263","img":"https://www.trolley.co.uk/img/product/LIZ279","original":165,"total":152,"qty":1,"packProtein":11.2,"p":3.1,"kcal":231,"card":"","until":"","offer":""},{"shop":"Iceland","name":"Toblerone milk chocolate","size":"100 g","url":"https://www.iceland.co.uk/p/toblerone-honey-and-almond-nougat-milk-chocolate-std-block-100-g/24096.html","img":"https://assets.iceland.co.uk/i/iceland/toblerone_milk_chocolate_large_bar_100g_24096_T596.jpg","original":200,"total":150,"qty":1,"packProtein":null,"p":null,"kcal":null,"card":"","until":"","offer":""},{"shop":"Waitrose","name":"Gressingham duck breasts","size":"340 g","url":"https://www.waitrose.com/ecom/products/gressingham-duck-breasts/850106-400317-400318","img":"https://dm.emea.cms.aldi.cx/is/image/aldiprodeu/product/jpg/scaleWidth/500/40dc4d55-1e9c-41c9-b9cc-ede997dd6ed9/Duck%20Breast%20Fillets","original":1050,"total":787,"qty":1,"packProtein":57.8,"p":17,"kcal":165,"card":"","until":"","offer":""}],"issues":[]}</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), stores=['Waitrose','Ocado','Tesco','Morrisons','Iceland','ASDA'],active=new Set(stores);
+let feed=JSON.parse($('feed').textContent),hidden=new Set(),sort='pound',direction=-1,storageOK=true;
+try{hidden=new Set(JSON.parse(localStorage.getItem('oxford.deals.hidden')||'[]'))}catch{storageOK=false}
+const fmt=n=>'£'+(n/100).toFixed(2), safe=u=>{try{return new URL(u).protocol==='https:'}catch{return false}},key=r=>r.shop+'|'+(r.url.split('/').pop().split('?')[0].replace(/^(\d+)-[\d-]+$/,'$1')||r.url);
+const metrics=r=>({pound:r.packProtein==null?null:r.packProtein*100*r.qty/r.total,cal:r.p==null||!r.kcal?null:100*r.p/r.kcal,discount:r.original>0?100*(1-r.total/(r.original*r.qty)):null});
+function el(tag,txt,cl){const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cl)n.className=cl;return n}
+for(const shop of stores){let l=el('label'),i=el('input');i.type='checkbox';i.checked=true;i.onchange=()=>{i.checked?active.add(shop):active.delete(shop);draw()};l.append(i,' '+shop);$('stores').insertBefore(l,$('refresh'))}
+for(const b of document.querySelectorAll('[data-sort]')){b.dataset.label=b.textContent;b.onclick=()=>{direction=sort===b.dataset.sort?-direction:-1;sort=b.dataset.sort;draw()}}
+function draw(){
+const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/London'}).format(new Date());
+const rows=feed.rows.filter(r=>active.has(r.shop)&&!hidden.has(key(r))&&(!r.until||r.until>=date)).sort((a,b)=>{let x=metrics(a)[sort],y=metrics(b)[sort];return (x==null)-(y==null)||(x!=null&&y!=null?direction*(x-y):0)||a.name.localeCompare(b.name)});
+for(const b of document.querySelectorAll('[data-sort]')){const current=b.dataset.sort===sort;b.textContent=b.dataset.label+(current?(direction<0?' ↓':' ↑'):'');b.parentElement.setAttribute('aria-sort',current?(direction<0?'descending':'ascending'):'none')}
+$('list').replaceChildren();$('none').hidden=!!rows.length;
+for(const r of rows){const tr=el('tr');function cell(c){let td=el('td',null,c);tr.append(td);return td}
+let pic=cell(),im=el('img');im.alt='';im.loading='lazy';im.referrerPolicy='no-referrer';const fallback=()=>pic.replaceChildren(el('span','No photo','noimg'));if(safe(r.img)){im.onerror=fallback;im.src=r.img;pic.append(im)}else fallback();
+let td=cell(),a=el('a',(r.qty>1?r.qty+'x ':'')+r.name,'name');if(safe(r.url)){a.href=r.url;a.target='_blank';a.rel='noopener noreferrer'}td.append(a,el('small',[r.shop,r.size].filter(Boolean).join(' · ')));
+let price=cell(),p=el('span',fmt(r.total),'price nowrap');price.append(p);
+if(r.original*r.qty>r.total){price.append(document.createTextNode(' '),el('del',fmt(r.original*r.qty)))}
+if(r.card)price.append(el('small',r.card+' required'));
+let m=metrics(r);for(let k of ['pound','cal','discount'])cell('num nowrap').textContent=m[k]==null?'—':m[k].toFixed(k==='discount'?0:1)+(k==='discount'?'%':' g');
+let x=el('button','×','cross');x.setAttribute('aria-label','Hide '+r.name+' from '+r.shop);x.onclick=()=>{hidden.add(key(r));try{localStorage.setItem('oxford.deals.hidden',JSON.stringify([...hidden]))}catch{storageOK=false}draw();if(!storageOK)$('notice').textContent='Browser storage is unavailable. Hidden items will return after reload.'};cell().append(x);$('list').append(tr)}}
+function status(){return (feed.mode==='starter'?'Starter selection. ':'')+(feed.issues?.length?' Could not verify: '+feed.issues.join(', ')+'.':'')}
+function accept(data){if(!Array.isArray(data.rows)||!data.rows.length)throw Error();feed=data;draw();$('notice').textContent=status()}
+$('refresh').onclick=async()=>{const b=$('refresh');b.disabled=true;b.textContent='Refreshing…';try{
+if(location.protocol==='file:')throw Error('file');
+if(await localMode()){const r=await fetch('./refresh',{method:'POST',headers:{'X-Deals':'refresh'}});if(!r.ok)throw Error('live');accept(await r.json())}
+else{const r=await fetch(location.href,{cache:'no-store'});if(!r.ok)throw Error();let d=new DOMParser().parseFromString(await r.text(),'text/html');accept(JSON.parse(d.getElementById('feed').textContent));$('notice').textContent='Reloaded the published offers. '+status()}
+}catch(e){$('notice').textContent=location.protocol==='file:'?'This is the saved page. Run the included updater to fetch new offers.':'Refresh failed. The displayed offers were kept.'}finally{b.disabled=false;b.textContent='Refresh'}};
+async function localMode(){if(!['localhost','127.0.0.1'].includes(location.hostname))return false;try{let r=await fetch('./mode',{cache:'no-store'});return r.ok&&(await r.text())==='oxford-local'}catch{return false}}
+draw();$('notice').textContent=status();
+</script></body></html>
