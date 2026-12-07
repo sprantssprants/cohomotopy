@@ -1,23 +1,22 @@
 OXFORD GROCERY DEALS
 
-Open public/index.html for the saved page. It contains a starter selection from all six stores. Pictures load over the internet. Click a metric heading to sort. Click it again to reverse. The red × remembers that product for that store in this browser. No sign-in.
+public/index.html is the complete static site. It includes a dated snapshot of the catalogue, searches all published products and displays 48 matches at a time. Store filters, column headings, the sort menu and page controls work locally. The × hides one product from one store on that browser. Expand Shop coverage to see which stores could be checked. Images load from retailers.
 
-LIVE REFRESH ON WINDOWS
-Extract the whole ZIP first. Install Node.js 22 or newer and have Microsoft Edge or Google Chrome installed. Double-click Start.cmd. If the tab opens before the server is ready, reload it. Keep the console open while using Refresh. No npm install or account is needed.
+REFRESH THE CATALOGUE
 
-On another machine, run node update.mjs and open http://127.0.0.1:8765/. Set DEALS_BROWSER if Chrome or Chromium is installed in a nonstandard location.
+Use Node.js 22.15 or newer and a current Edge or Chrome. Run node update.mjs --once to fetch public supermarket listings, refresh the embedded snapshot and leave it ready to publish. If your Node installation needs the operating system's trusted certificates, use node --use-system-ca update.mjs --once. Commit and push the refreshed public/index.html to main for the connected Cloudflare Worker to deploy. There is no scheduled refresh.
 
-PUT IT ON YOUR WEBSITE
-Run node update.mjs --once on a machine with Node and a browser. Commit the resulting public/index.html and push main to GitHub. Once Cloudflare is connected it will publish the public directory. Repeat when you want new offers. Refresh on the static website fetches the latest published page. Refresh in the local app checks the shops themselves.
+On Windows, Start.cmd starts the local updater at http://127.0.0.1:8765/. The local Refresh button fetches offers from shops. On the public website, Refresh reloads the latest published snapshot. Set DEALS_BROWSER if Edge or Chrome is installed in a nonstandard location.
 
-COVERAGE
-The updater reads the public offers pages at Waitrose, Ocado, Tesco, Morrisons, Iceland and ASDA. It samples up to 30 recognised offers per shop from the initial listing and its lazy-loaded cards. It does not log in, check out, select a delivery address or guarantee local stock. A retailer changing its page or restricting automated access can leave that shop unavailable. On a partial refresh only newly collected rows appear. If every shop fails the previous page is kept. No price history is stored.
+SOURCES AND LIMITS
 
-HOW PRICES WORK
-Protein per pound is pack protein multiplied by packs bought, divided by the qualifying checkout price in pounds. Protein per 100 kcal uses the protein and energy on the same label basis. Discount compares the offer total with the ordinary price for that many packs. A loyalty label means the comparison assumes you have the card.
+The collector follows public promotion category and pagination links from Waitrose, Ocado, Morrisons and Iceland. It also reads the Tesco and ASDA public offer pages in a browser, following scrolling and available next-page controls. There is no fixed product cap. Products are deduplicated by store and product identifier. Retailers may limit their public catalogues, require a delivery location or refuse access. Public listings are not a guarantee of local stock. The site reports partial and unavailable sources. When a shop cannot be refreshed, only previously collected offers with a known, unexpired end date can be retained. No login, checkout or access-control bypass is used.
 
-For example, 4 for 3 on identical £3.75 packs costs £11.25 for four. The product name starts with 4x. Both displayed prices cover all four packs. A half-price offer applies to one pack. Buy one get one free requires two. The app skips ambiguous offers, mixed-selection cash bundles and meal deals. Missing nutrition is blank in the calculation and shown as a dash. Protein figures for cooked products use a stated pack fraction when available. Prices exclude delivery and small-basket charges.
+DEAL TERMS AND NUTRITION
+
+A struck-through price is a retailer-supplied comparison for the same quantity. For an identical-pack X-for-Y deal the site shows the qualifying total. Mixed baskets and other conditional offers retain the retailer's wording and individual shelf price when a qualifying total cannot be established. Percentage savings and protein per pound are omitted when the required inputs are unavailable. The protein figures use comparable labelled quantities. An unambiguous whole-pack or fractional-pack figure is preferred for cooked products. Prices exclude delivery.
 
 TESTS
-Run node test.mjs for the pricing and interface checks.
+
+node test.mjs checks pricing, deduplication, feed data and nutrition calculations. node test-ui.mjs checks real browser layout at four widths plus search, pagination, sorting, store selection and hiding.
 
